@@ -1,122 +1,165 @@
-# HubHive
-
 <p align="center">
-  <img src="https://socialify.git.ci/osamaayub/HubHive/image?forks=1&issues=1&language=1&name=1&owner=1&pulls=1&stargazers=1&theme=Dark" alt="HubHive" width="640" height="320" />
+  <img src="frontend/public/JoblaneLOGO.png" alt="JobLane" height="64" />
 </p>
 
-[![Hits](https://hits.sh/github.com/osamaayub/HubHive.svg?color=116acc)](https://hits.sh/github.com/osamaayub/HubHive/)
+<h1 align="center">JobLane</h1>
 
-**HubHive** is a full-stack job application portal built using the **MERN stack** to streamline the job application process for job seekers and employers.
+<p align="center">
+  A full-stack MERN job portal. Applicants find and apply for jobs. Admins post jobs and manage users and applications.
+</p>
 
----
+<p align="center">
+  <img alt="MongoDB" src="https://img.shields.io/badge/MongoDB-Mongoose_7-47A248?logo=mongodb&logoColor=white" />
+  <img alt="Express" src="https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white" />
+  <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white" />
+  <img alt="Node.js" src="https://img.shields.io/badge/Node.js-18+-339933?logo=nodedotjs&logoColor=white" />
+</p>
 
-## Table of Contents
-
-- [Overview](#overview)
-- [Live Demo](#live-demo)
-- [Features](#features)
-- [Technologies Used](#technologies-used)
-- [Installation](#installation)
-  - [Prerequisites](#prerequisites)
-  - [Setup Instructions](#setup-instructions)
-- [Contributing](#contributing)
-- [License](#license)
-
----
-
-## Overview
-
-HubHive enables job seekers to manage applications, employers to post job listings, and administrators to oversee platform data. This application demonstrates full-stack development, secure authentication, and responsive design for an intuitive user experience.
-
----
-
-## Live Demo
-**Will be updated shortly**
-Check out the live demo here: [HubHive Live Demo](https://your-live-demo-url.com)
-
-> **Note**: The live demo may be hosted on a free tier, so please allow a few seconds for initial loading.
+> **Note:** This is the original monorepo with the frontend and backend together. Active work has moved to two separate repositories:
+> [job-lane-backend](https://github.com/osamaayub/job-lane-backend) (API, deployed on Vercel) and [Job-lane-frontend](https://github.com/osamaayub/Job-lane-frontend) (React app).
+> This repo is kept as the full reference version, and it is the only one that includes the contact form email endpoint.
 
 ---
 
 ## Features
 
-- **User Authentication and Authorization**: Secure login, registration, and role-based access.
-- **Job Search and Filtering**: Find jobs by Jobtitle, salary, and companyName and jobCategory.
-- **Job Application Tracking**: save jobs, track applications, and monitor status.
-- **Resume Management**: Upload and manage resumes.
-- **Profile Management**: Update user profiles, change password and delete Account,save jobs.
-- **Admin Dashboard**: Manage users, jobs, and applications.
-- **Job Posting**: Employers can post job openings.
-- **Responsive Design**: Optimized for mobile, tablet, and desktop views.
+**Applicants**
+- Browse, search and filter jobs by category and employment type
+- Apply with the resume stored on their profile, and track each application's status
+- Save jobs, edit their profile and avatar, change password, delete account
+- Send a message through the contact form, which emails the site owner
 
----
+**Admins**
+- Dashboard with counts and a chart of users, jobs and applications
+- Create jobs with a company logo uploaded to Cloudinary
+- Read, update and delete any job, user or application
+- Accept or reject applications and change user roles
 
-## Technologies Used
+## Architecture
 
-### Frontend
-- **React.js**: User interface library.
-- **Redux**: State management.
-- **Tailwind CSS, Material UI, Mantine UI**: Modern and responsive styling.
+```mermaid
+flowchart LR
+    A[React SPA<br/>Vite + Redux Toolkit] -- "JWT in Authorization header" --> B[Express API<br/>/api/v1]
+    B --> C[(MongoDB<br/>Mongoose)]
+    B --> D[Cloudinary<br/>avatars, resumes, logos]
+    B --> E[SMTP<br/>Nodemailer]
+```
+
+## Tech stack
+
+| Layer | Tools |
+| --- | --- |
+| Frontend | React 18, Vite 4, Redux Toolkit, React Router 6, React Hook Form, Yup, Tailwind CSS, Mantine, Chart.js |
+| Backend | Node.js, Express 4, Mongoose 7, JSON Web Tokens, bcrypt, Multer, Cloudinary, Nodemailer |
+| Database | MongoDB (Atlas or local) |
+
+## Repository layout
+
+```
+JobLane/
+├── backend/
+│   ├── server.js          # App setup, CORS, routes, error handler
+│   ├── config/            # Database connection (config.env lives here, not committed)
+│   ├── controllers/       # User, Job, Application, Admin, sendEmail
+│   ├── middlewares/       # JWT auth, role check, error handler
+│   ├── models/            # User, Job, Application
+│   ├── routes/            # One router per area, all mounted at /api/v1
+│   └── utils/             # Multer config, password hashing
+└── frontend/
+    └── src/               # actions, slices, pages, components, routes
+```
+
+## API
+
+All routes are mounted under `/api/v1`. "Auth" means a valid `Authorization: Bearer <token>` header.
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| POST | `/register` | Public | Create an account (multipart: `avatar`, `resume`) |
+| POST | `/login` | Public | Get a JWT (valid 5 days) |
+| GET | `/isLogin`, `/me` | Auth | Check session, get current user |
+| PUT | `/changePassword`, `/updateProfile` | Auth | Update account |
+| DELETE | `/deleteAccount` | Auth | Delete own account |
+| GET | `/jobs`, `/job/:id` | Public | List jobs, get one job |
+| POST | `/create/job` | Admin | Create a job (multipart: `companyLogo`) |
+| GET | `/saveJob/:id`, `/getSavedJobs` | Auth | Toggle and list saved jobs |
+| POST | `/createApplication/:id` | Auth | Apply to a job |
+| GET | `/singleApplication/:id`, `/getAllApplication` | Auth | Read own applications |
+| DELETE | `/deleteApplication/:id` | Auth | Withdraw an application |
+| POST | `/contact` | Auth | Email the contact form message |
+| GET, PUT, DELETE | `/admin/...` | Admin | Manage all jobs, users and applications |
+
+Uploads go through Multer with a 10 MB limit and only JPEG, PNG and PDF files are accepted.
+
+## Getting started
+
+**Requirements:** Node.js 18 or newer, a MongoDB database, a Cloudinary account, and SMTP credentials if you want the contact form.
+
+```bash
+git clone https://github.com/osamaayub/JobLane.git
+cd JobLane
+```
 
 ### Backend
-- **Node.js**: JavaScript runtime.
-- **Express.js**: Server framework.
 
-### Database
-- **MongoDB**: NoSQL database for data storage.
+```bash
+cd backend
+npm install
+```
 
-### Cloud Services
-- **Cloudinary**: Cloud storage for image handling.
+Create `backend/config/config.env`:
 
-### Additional Tools
-- **Git & GitHub**: Version control and collaboration.
+```env
+PORT=5000
+MONGO_URI=mongodb+srv://<user>:<password>@<cluster>/<db>
+JWT_SECRET=<long random string>
+FRONTEND_URL=http://localhost:5173
 
----
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
 
-## Installation
+# Contact form (Nodemailer)
+SMTP_SERVICE=gmail
+SMTP_USER_EMAIL=
+SMTP_PASSWORD=
+SMTP_EMAIL=
+```
 
-### Prerequisites
+```bash
+npm run dev    # nodemon
+npm start      # plain node
+```
 
-Ensure you have the following installed:
--  **React.js**:[React](https://react.dev)
-- **Node.js**: [Download from nodejs.org](https://nodejs.org)
-- **MongoDB**: Use MongoDB Atlas or a local MongoDB instance. [Setup MongoDB](https://www.mongodb.com/)
-- **Cloudinary Account**: [Sign up at cloudinary.com](https://cloudinary.com)
+### Frontend
 
-### Setup Instructions
+```bash
+cd frontend
+npm install
+```
 
-1. **Clone the repository**:
+`frontend/.npmrc` sets `legacy-peer-deps=true` so the Mantine peer dependency mismatch does not block the install.
 
-   ```bash
-   git clone https://github.com/osamaayub/HubHive.git
-   cd HubHive
-2.  **Install Dependencies for Both Frontend and Backend:**
-3.  
-    npm install
-    <hr>
-4.  **Enviroment Configuration:**
-  **create a .env file and add the following variables:**
-     <hr>
-   ```bash
-    MongoDB_URI=""
-    JWT_SECRET=""
-   JWT_SECRET_EXPIRIES_IN=""
-    CLOUDINARY_CLOUDNAME=""
-   CLOUDINARY_API_SECRET=""
-   PORT=" "
- ```
- <hr>
-5. **Start the Development:**
-       npm run dev
-     The frontend will be accessible at http://localhost:5173.
-      The backend will be accessible at http://localhost:portNumber (or the specified PORT in .env)
-      <hr>
-   
-6. **Contributing:**
- Contributions are welcome! Feel free to submit issues, request new features, or create pull requests.
+Create `frontend/.env`:
 
-1. **Fork the repository.**
-2. **Create your feature branch (git checkout -b feature/AmazingFeature)**.
-3. **Commit your changes (git commit -m 'Add some AmazingFeature')**.
-4. **Push to the branch (git push origin feature/AmazingFeature).**
-5. **Open a pull request.**
+```env
+VITE_REACT_APP_BACKEND_BASE_URL=http://localhost:5000/api/v1
+```
+
+```bash
+npm run dev
+```
+
+Open http://localhost:5173.
+
+## Known issues
+
+- The frontend sends `PUT /deleteAccount` but the API expects `DELETE`, so deleting an account from the UI fails.
+- `ProtectedRoute` renders a lowercase `<navigate>` element, so blocked pages show blank instead of redirecting. The API still enforces access.
+- The contact form recipient address is hardcoded in `sendEmailController.js`. It should come from an environment variable.
+- `backend/server.js` calls `app.listen` and does not export the app, so it will not run as a Vercel serverless function as it is. The split [job-lane-backend](https://github.com/osamaayub/job-lane-backend) repo has this fixed.
+- `backend/uploads/` contains two sample PDFs from testing and can be removed.
+
+## Author
+
+**Osama Ayub**, Full-Stack Developer. [Portfolio](https://osamaayubdev.vercel.app) · [GitHub](https://github.com/osamaayub)
